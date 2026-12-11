@@ -7,7 +7,7 @@ import {
   QUICK_MENU_OPTIONS,
   STUDY_NOTES_CATALOG,
   STUDY_TIPS
-} from '../data/knowledgeBase.js';
+} from '../data/knowledgeBase.js?v=2';
 
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 

@@ -1,11 +1,11 @@
-import { MU_STREAMS } from './data/knowledgeBase.js';
+import { MU_STREAMS } from './data/knowledgeBase.js?v=2';
 import {
   clearCampusData,
   DEFAULT_USER_DATA,
   loadCampusData,
   saveCampusData
-} from './db/campusStore.js';
-import { getDayName, getWelcomeResponse, processUserMessage } from './bot/buddyEngine.js';
+} from './db/campusStore.js?v=2';
+import { getDayName, getWelcomeResponse, processUserMessage } from './bot/buddyEngine.js?v=2';
 
 const WEEK_DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const MAX_CHAT_HISTORY = 60;
