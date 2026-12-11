@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BuddyBot — Campus & Study Assistant</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left / Collapsible Campus Hub Sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="Campus Hub">
+      <div class="sidebar-header">
+        <div class="brand">
+          <span class="brand-badge" aria-hidden="true">🎓</span>
+          <div>
+            <h1>BuddyBot</h1>
+            <p class="brand-sub">Mumbai University Companion</p>
+          </div>
+        </div>
+        <button class="icon-btn mobile-only" id="closeSidebarBtn" aria-label="Close sidebar">✕</button>
+      </div>
+
+      <div class="sidebar-tabs" role="tablist">
+        <button class="tab-btn active" data-tab="timetable" role="tab" aria-selected="true">📅 Timetable</button>
+        <button class="tab-btn" data-tab="syllabus" role="tab" aria-selected="false">📝 MU Syllabus</button>
+      </div>
+
+      <div class="sidebar-content">
+        <!-- Timetable Panel -->
+        <section class="tab-panel active" id="panel-timetable">
+          <div class="panel-card">
+            <div class="panel-card-header">
+              <h2>My Weekly Timetable</h2>
+              <button class="text-btn" id="openTimetableModalBtn">+ Edit</button>
+            </div>
+            <p class="muted-note">Daily timetable depends on your batch—add yours and BuddyBot will guide you daily.</p>
+            <div id="sidebarTimetableList" class="timetable-summary"></div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-card-header">
+              <h2>Saved Exam Dates</h2>
+            </div>
+            <div id="sidebarExamsList" class="exams-summary"></div>
+            <form id="quickExamForm" class="mini-form">
+              <input type="text" id="examSubjectInput" placeholder="Subject (e.g. DBMS)" required />
+              <input type="text" id="examDateInput" placeholder="Date (e.g. 22 Dec)" required />
+              <button type="submit" class="btn-secondary">Add Exam</button>
+            </form>
+          </div>
+        </section>
+
+        <!-- MU Syllabus Quick Explorer Panel -->
+        <section class="tab-panel" id="panel-syllabus">
+          <div class="panel-card">
+            <h2>CBCS / Rev-2019 vs NEP 2020</h2>
+            <div class="scheme-pill-row">
+              <button class="chip-btn" data-bot-prompt="compare cbcs vs nep">⚖️ Compare Schemes</button>
+              <button class="chip-btn" data-bot-prompt="mu syllabus pdf">📥 Download PDF Guide</button>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <h2>MU Faculties</h2>
+            <p class="muted-note">Tap any faculty to ask BuddyBot for its CBCS & NEP 2020 breakdown:</p>
+            <div id="sidebarStreamsList" class="stream-list"></div>
+          </div>
+        </section>
+      </div>
+    </aside>
+
+    <!-- Main Chat Workspace -->
+    <main class="chat-main">
+      <header class="chat-header">
+        <div class="chat-header-left">
+          <button class="icon-btn mobile-only" id="openSidebarBtn" aria-label="Open Campus Hub">☰</button>
+          <div class="bot-avatar" aria-hidden="true">🤖</div>
+          <div>
+            <div class="bot-title-row">
+              <h2>BuddyBot</h2>
+              <span class="status-pill">Online • Senior Helper</span>
+            </div>
+            <p class="header-sub" id="todayDateLabel">Loading today's date...</p>
+          </div>
+        </div>
+        <div class="chat-header-actions">
+          <button class="btn-ghost" id="breakShortcutBtn" title="Take a 10-second break">☕ 10-Sec Break</button>
+          <button class="btn-ghost" id="resetChatBtn" title="Restart / Main Menu">🏠 Main Menu</button>
+        </div>
+      </header>
+
+      <div class="chat-messages" id="chatMessages" aria-live="polite"></div>
+
+      <footer class="chat-footer">
+        <div class="quick-replies-bar" id="quickRepliesBar" aria-label="Quick options"></div>
+        <form class="chat-input-form" id="chatForm">
+          <input
+            type="text"
+            id="chatInput"
+            placeholder="Ask BuddyBot (e.g. '1', 'Engineering NEP', 'DBMS notes', 'I am tired')..."
+            autocomplete="off"
+            aria-label="Message BuddyBot"
+          />
+          <button type="submit" class="send-btn" id="sendBtn">Send ↑</button>
+        </form>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Timetable Editor Modal -->
+  <div class="modal-backdrop hidden" id="timetableModal" role="dialog" aria-modal="true" aria-labelledby="timetableModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="timetableModalTitle">📅 Edit Your Daily Timetable</h3>
+        <button class="icon-btn" id="closeTimetableModalBtn" aria-label="Close modal">✕</button>
+      </div>
+      <p class="muted-note">
+        Enter classes for each day (comma-separated). BuddyBot will use this for Option 1!
+      </p>
+      <form id="timetableModalForm" class="modal-form">
+        <div class="day-grid" id="timetableFieldsContainer"></div>
+        <div class="modal-actions">
+          <button type="button" class="btn-ghost" id="fillSampleTimetableBtn">Fill Sample</button>
+          <div class="spacer"></div>
+          <button type="button" class="btn-ghost" id="clearTimetableBtn">Clear All</button>
+          <button type="submit" class="btn-primary">Save Timetable</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
