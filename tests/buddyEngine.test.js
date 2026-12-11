@@ -18,14 +18,14 @@ test('Welcome protocol returns all 5 quick options on greeting', () => {
     assert.match(res.text, /3\. Study Notes/);
     assert.match(res.text, /4\. Campus Events/);
     assert.match(res.text, /5\. Take a 10-Sec Break/);
-    assert.equal(res.quickReplies.length, 5);
+    assert.ok(res.quickReplies.length >= 5);
   }
 });
 
 test('Daily Timetable prompts user when empty and parses user-shared schedule', () => {
   const initial = processUserMessage('1', {}, FIXED_FRIDAY);
   assert.equal(initial.stateUpdate.awaiting, 'timetable');
-  assert.match(initial.text, /share your classes/i);
+  assert.match(initial.text, /drop your classes/i);
 
   const shared = processUserMessage(
     'Fri: 9am Python, 11am DBMS; Sat: 10am Statistics',
@@ -99,7 +99,27 @@ test('Take a 10-Sec Break triggers on Option 5 or tired/stressed keywords', () =
   assert.equal(tired.stateUpdate.breakCount, 2);
 });
 
-test('getWelcomeResponse exports clean menu', () => {
+test('getWelcomeResponse exports clean menu and personalizes greeting when profile is set', () => {
   const welcome = getWelcomeResponse();
-  assert.equal(welcome.quickReplies.length, 5);
+  assert.equal(welcome.quickReplies.length, 6);
+
+  const personalized = getWelcomeResponse({
+    profile: { name: 'Aarav Sharma', faculty: 'Engineering & Tech', scheme: 'NEP 2020', semester: 'Sem 3' }
+  });
+  assert.match(personalized.text, /Hey Aarav!/);
+  assert.match(personalized.text, /Engineering & Tech • NEP 2020 • Sem 3/);
+  assert.equal(personalized.quickReplies.length, 5);
+});
+
+test('Profile workflow displays saved profile or prompts to set one up', () => {
+  const emptyProfile = processUserMessage('my profile', {}, FIXED_FRIDAY);
+  assert.match(emptyProfile.text, /Open Profile/);
+
+  const savedProfile = processUserMessage(
+    'my profile',
+    { profile: { name: 'Riya', college: 'MU', faculty: 'Science & IT', scheme: 'NEP 2020', semester: 'Sem 2' } },
+    FIXED_FRIDAY
+  );
+  assert.match(savedProfile.text, /Riya/);
+  assert.match(savedProfile.text, /Science & IT/);
 });

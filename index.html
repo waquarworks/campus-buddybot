@@ -3,50 +3,66 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BuddyBot — Campus & Study Assistant</title>
+  <title>HelpingBuddy (BuddyBot) — Campus & Study Companion</title>
+  <link rel="icon" type="image/png" href="assets/buddybot-logo.png" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <div class="app-shell">
-    <!-- Left / Collapsible Campus Hub Sidebar -->
-    <aside class="sidebar" id="sidebar" aria-label="Campus Hub">
+    <!-- Left Campus Notebook Sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="Campus Planner">
       <div class="sidebar-header">
         <div class="brand">
-          <span class="brand-badge" aria-hidden="true">🎓</span>
+          <img
+            src="assets/buddybot-logo.png"
+            alt="HelpingBuddy Logo"
+            class="brand-logo"
+          />
           <div>
-            <h1>BuddyBot</h1>
-            <p class="brand-sub">Mumbai University Companion</p>
+            <h1>HelpingBuddy</h1>
+            <p class="brand-sub">BuddyBot • Campus Senior</p>
           </div>
         </div>
         <button class="icon-btn mobile-only" id="closeSidebarBtn" aria-label="Close sidebar">✕</button>
       </div>
 
+      <!-- Student Profile Card -->
+      <div class="profile-card" id="sidebarProfileCard">
+        <div class="profile-avatar" id="profileAvatarBadge">?</div>
+        <div class="profile-meta">
+          <strong id="profileNameDisplay">Welcome, Student!</strong>
+          <span id="profileSubDisplay">Tap Edit to save your MU branch</span>
+        </div>
+        <button class="btn-outline-sm" id="openProfileModalBtn" type="button">Edit</button>
+      </div>
+
       <div class="sidebar-tabs" role="tablist">
-        <button class="tab-btn active" data-tab="timetable" role="tab" aria-selected="true">📅 Timetable</button>
-        <button class="tab-btn" data-tab="syllabus" role="tab" aria-selected="false">📝 MU Syllabus</button>
+        <button class="tab-btn active" data-tab="timetable" role="tab" aria-selected="true">📅 Planner</button>
+        <button class="tab-btn" data-tab="syllabus" role="tab" aria-selected="false">📝 MU Guide</button>
+        <button class="tab-btn" data-tab="database" role="tab" aria-selected="false">💾 Data</button>
       </div>
 
       <div class="sidebar-content">
-        <!-- Timetable Panel -->
+        <!-- Planner Panel -->
         <section class="tab-panel active" id="panel-timetable">
           <div class="panel-card">
             <div class="panel-card-header">
-              <h2>My Weekly Timetable</h2>
-              <button class="text-btn" id="openTimetableModalBtn">+ Edit</button>
+              <h2>Weekly Timetable</h2>
+              <button class="text-btn" id="openTimetableModalBtn" type="button">+ Edit</button>
             </div>
-            <p class="muted-note">Daily timetable depends on your batch—add yours and BuddyBot will guide you daily.</p>
+            <p class="muted-note">Your schedule is yours—save it once and ask BuddyBot anytime.</p>
             <div id="sidebarTimetableList" class="timetable-summary"></div>
           </div>
 
           <div class="panel-card">
             <div class="panel-card-header">
-              <h2>Saved Exam Dates</h2>
+              <h2>Upcoming Exams</h2>
             </div>
             <div id="sidebarExamsList" class="exams-summary"></div>
             <form id="quickExamForm" class="mini-form">
               <input type="text" id="examSubjectInput" placeholder="Subject (e.g. DBMS)" required />
               <input type="text" id="examDateInput" placeholder="Date (e.g. 22 Dec)" required />
-              <button type="submit" class="btn-secondary">Add Exam</button>
+              <button type="submit" class="btn-secondary">Save Exam Date</button>
             </form>
           </div>
         </section>
@@ -57,36 +73,60 @@
             <h2>CBCS / Rev-2019 vs NEP 2020</h2>
             <div class="scheme-pill-row">
               <button class="chip-btn" data-bot-prompt="compare cbcs vs nep">⚖️ Compare Schemes</button>
-              <button class="chip-btn" data-bot-prompt="mu syllabus pdf">📥 Download PDF Guide</button>
+              <button class="chip-btn" data-bot-prompt="mu syllabus pdf">📥 Official PDF Steps</button>
             </div>
           </div>
 
           <div class="panel-card">
             <h2>MU Faculties</h2>
-            <p class="muted-note">Tap any faculty to ask BuddyBot for its CBCS & NEP 2020 breakdown:</p>
+            <p class="muted-note">Pick your stream to view CBCS & NEP 2020 highlights:</p>
             <div id="sidebarStreamsList" class="stream-list"></div>
+          </div>
+        </section>
+
+        <!-- Campus Database Panel -->
+        <section class="tab-panel" id="panel-database">
+          <div class="panel-card">
+            <div class="panel-card-header">
+              <h2>Student Database</h2>
+              <span class="db-badge" id="dbStatusBadge">IndexedDB Active</span>
+            </div>
+            <p class="muted-note" id="dbMetaNote">
+              Your profile, timetable, exams, and chat notes are stored locally in your browser database.
+            </p>
+            <div class="db-actions">
+              <button class="btn-secondary" id="exportDataBtn" type="button">⬇ Export Backup (.json)</button>
+              <label class="btn-secondary file-label" for="importDataInput">⬆ Restore Backup</label>
+              <input type="file" id="importDataInput" accept="application/json" hidden />
+              <button class="btn-danger-ghost" id="clearAllDataBtn" type="button">🗑 Reset All Data</button>
+            </div>
           </div>
         </section>
       </div>
     </aside>
 
-    <!-- Main Chat Workspace -->
+    <!-- Main Desk / Chat Workspace -->
     <main class="chat-main">
       <header class="chat-header">
         <div class="chat-header-left">
-          <button class="icon-btn mobile-only" id="openSidebarBtn" aria-label="Open Campus Hub">☰</button>
-          <div class="bot-avatar" aria-hidden="true">🤖</div>
+          <button class="icon-btn mobile-only" id="openSidebarBtn" aria-label="Open Campus Planner">☰</button>
+          <img
+            src="assets/buddybot-logo.png"
+            alt="BuddyBot"
+            class="header-logo"
+          />
           <div>
             <div class="bot-title-row">
               <h2>BuddyBot</h2>
-              <span class="status-pill">Online • Senior Helper</span>
+              <span class="status-pill">Your Study Senior</span>
             </div>
             <p class="header-sub" id="todayDateLabel">Loading today's date...</p>
           </div>
         </div>
         <div class="chat-header-actions">
-          <button class="btn-ghost" id="breakShortcutBtn" title="Take a 10-second break">☕ 10-Sec Break</button>
-          <button class="btn-ghost" id="resetChatBtn" title="Restart / Main Menu">🏠 Main Menu</button>
+          <button class="btn-ghost" id="headerProfileBtn" type="button" title="Your Student Profile">👤 Profile</button>
+          <button class="btn-ghost" id="breakShortcutBtn" type="button" title="Take a 10-second break">☕ 10s Break</button>
+          <button class="btn-ghost" id="resetChatBtn" type="button" title="Main Menu">🏠 Menu</button>
         </div>
       </header>
 
@@ -98,25 +138,91 @@
           <input
             type="text"
             id="chatInput"
-            placeholder="Ask BuddyBot (e.g. '1', 'Engineering NEP', 'DBMS notes', 'I am tired')..."
+            placeholder="Talk to BuddyBot (e.g. '1', 'Engineering NEP', 'DBMS notes', 'I feel tired')..."
             autocomplete="off"
             aria-label="Message BuddyBot"
           />
-          <button type="submit" class="send-btn" id="sendBtn">Send ↑</button>
+          <button type="submit" class="send-btn" id="sendBtn">Send</button>
         </form>
       </footer>
     </main>
+  </div>
+
+  <!-- Student Profile Modal -->
+  <div class="modal-backdrop hidden" id="profileModal" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="profileModalTitle">👤 Student Profile</h3>
+        <button class="icon-btn" id="closeProfileModalBtn" aria-label="Close modal">✕</button>
+      </div>
+      <p class="muted-note">
+        Save your details in the database so BuddyBot greets you personally and pre-selects your MU syllabus track.
+      </p>
+      <form id="profileModalForm" class="modal-form">
+        <div class="form-stack">
+          <label class="field-group">
+            <span>Full Name</span>
+            <input type="text" id="profNameInput" placeholder="e.g. Aarav Sharma" />
+          </label>
+          <label class="field-group">
+            <span>College Name</span>
+            <input type="text" id="profCollegeInput" placeholder="e.g. St. Xavier's / DJ Sanghvi / MU" />
+          </label>
+          <div class="two-col">
+            <label class="field-group">
+              <span>MU Faculty / Stream</span>
+              <select id="profFacultyInput">
+                <option value="">Select Faculty...</option>
+                <option value="Science & IT">Science & IT</option>
+                <option value="Engineering & Tech">Engineering & Tech</option>
+                <option value="Commerce & Mgmt">Commerce & Mgmt</option>
+                <option value="Arts & Media">Arts & Media</option>
+                <option value="Law">Law</option>
+                <option value="Pharmacy & Education">Pharmacy & Education</option>
+              </select>
+            </label>
+            <label class="field-group">
+              <span>Syllabus Scheme</span>
+              <select id="profSchemeInput">
+                <option value="NEP 2020">NEP 2020 (New)</option>
+                <option value="CBCS / Rev-2019">CBCS / Rev-2019 'C'</option>
+              </select>
+            </label>
+          </div>
+          <div class="two-col">
+            <label class="field-group">
+              <span>Year / Semester</span>
+              <input type="text" id="profSemesterInput" placeholder="e.g. SY / Sem 3" />
+            </label>
+            <label class="field-group">
+              <span>Badge Color</span>
+              <select id="profToneInput">
+                <option value="#2D6A4F">Campus Sage</option>
+                <option value="#C85A32">Warm Terracotta</option>
+                <option value="#B45309">Honey Amber</option>
+                <option value="#3D5A80">Denim Slate</option>
+              </select>
+            </label>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <div class="spacer"></div>
+          <button type="button" class="btn-ghost" id="cancelProfileBtn">Cancel</button>
+          <button type="submit" class="btn-primary">Save Profile</button>
+        </div>
+      </form>
+    </div>
   </div>
 
   <!-- Timetable Editor Modal -->
   <div class="modal-backdrop hidden" id="timetableModal" role="dialog" aria-modal="true" aria-labelledby="timetableModalTitle">
     <div class="modal-card">
       <div class="modal-header">
-        <h3 id="timetableModalTitle">📅 Edit Your Daily Timetable</h3>
+        <h3 id="timetableModalTitle">📅 Edit Your Weekly Timetable</h3>
         <button class="icon-btn" id="closeTimetableModalBtn" aria-label="Close modal">✕</button>
       </div>
       <p class="muted-note">
-        Enter classes for each day (comma-separated). BuddyBot will use this for Option 1!
+        Add your lectures for each day (comma-separated). Saved directly in your student database!
       </p>
       <form id="timetableModalForm" class="modal-form">
         <div class="day-grid" id="timetableFieldsContainer"></div>

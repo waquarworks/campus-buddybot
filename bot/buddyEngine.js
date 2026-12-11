@@ -2,7 +2,6 @@ import {
   BREAK_BOOSTS,
   BREAK_JOKES,
   DEFAULT_CAMPUS_EVENTS,
-  MU_GENERAL_COMPARISON,
   MU_STREAMS,
   MU_SYLLABUS_STEPS,
   QUICK_MENU_OPTIONS,
@@ -61,7 +60,6 @@ export function parseTimetableInput(rawText, now = new Date()) {
   const todayName = getDayName(now, 0);
   const tomorrowName = getDayName(now, 1);
 
-  // Split by newlines or semicolons first
   const segments = text
     .split(/[\n;]+/)
     .map((s) => s.trim())
@@ -92,7 +90,6 @@ export function parseTimetableInput(rawText, now = new Date()) {
     }
   }
 
-  // Fallback: if user typed classes without day prefix while prompted for timetable
   if (Object.keys(schedule).length === 0 && (/\d/.test(text) || text.includes(','))) {
     const items = text
       .split(/[,|]+/)
@@ -109,31 +106,76 @@ export function parseTimetableInput(rawText, now = new Date()) {
 function buildScheduleGuidance(dayName, classes) {
   if (!classes || classes.length === 0) {
     return {
-      bullets: [`No classes saved for **${dayName}** yet — sounds like a great window for revision or a breather!`],
-      tip: 'You can add classes anytime using format like `Mon: 9am Python, 11am DBMS`.'
+      bullets: [`No lectures saved for **${dayName}** yet — looks like a clean window for catch-up or rest!`],
+      tip: 'Drop your schedule anytime like `Mon: 9am Python, 11am DBMS` and I will keep track of it.'
     };
   }
 
-  const bullets = classes.map((entry) => `• ${entry}`);
+  const bullets = classes.map((entry) => `- ${entry}`);
   const tip =
     classes.length >= 4
-      ? 'Busy day ahead! Keep a 10-minute water/stretch break between blocks and prep notes the night before.'
-      : 'Lighter schedule today—pair one 45-minute revision sprint with your main lecture!';
+      ? 'Full day ahead! Keep a water bottle handy and grab a 10-minute walk between blocks.'
+      : 'Nice balanced day—pair one focused 45-minute study block right after lectures while it is fresh.';
 
   return { bullets, tip };
 }
 
-export function getWelcomeResponse() {
+export function getWelcomeResponse(state = {}) {
+  const profile = state.profile || {};
+  const firstName = profile.name ? profile.name.trim().split(/\s+/)[0] : '';
+  const greetingPrefix = firstName ? `Hey ${firstName}!` : 'Hey there!';
+  const profileNote =
+    profile.faculty || profile.scheme || profile.semester
+      ? ` I have your profile set to **${[profile.faculty, profile.scheme, profile.semester].filter(Boolean).join(' • ')}**.`
+      : '';
+
   const menuLines = QUICK_MENU_OPTIONS.map(
     (opt) => `- ${opt.emoji} **${opt.label}** (${opt.hint})`
   ).join('\n');
 
+  const quickReplies = [
+    ...MAIN_MENU_QUICK_REPLIES,
+    ...(firstName ? [] : [{ label: '👤 Set Up Profile', value: '__OPEN_PROFILE__' }])
+  ];
+
   return {
     text:
-      `Hey there! 👋 I'm **BuddyBot**, your friendly campus & study assistant for Mumbai University.\n` +
-      `I can help you organize your classes, navigate MU syllabi, grab quick study notes, check campus events, or take a quick breather.\n\n` +
-      `Pick an option to get started:\n${menuLines}`,
-    quickReplies: MAIN_MENU_QUICK_REPLIES,
+      `${greetingPrefix} 👋 I'm **BuddyBot**, your campus senior & study companion.${profileNote}\n` +
+      `Tell me what you need today and I'll keep things light and sorted.\n\n` +
+      `Pick one to jump right in:\n${menuLines}`,
+    quickReplies,
+    stateUpdate: { awaiting: null }
+  };
+}
+
+function handleProfileWorkflow(state) {
+  const p = state.profile || {};
+  if (!p.name && !p.college && !p.faculty) {
+    return {
+      text:
+        `Let's set up your **Student Profile** so I can remember your branch, scheme, and timetable! 👤\n` +
+        `Tap **Open Profile** below to save your name, college, MU faculty, and semester in your database.`,
+      quickReplies: [
+        { label: '👤 Open Profile Editor', value: '__OPEN_PROFILE__' },
+        { label: '🏠 Main Menu', value: 'menu' }
+      ],
+      stateUpdate: { awaiting: null }
+    };
+  }
+
+  return {
+    text:
+      `Here's your saved **Student Profile** 👤:\n` +
+      `- **Name:** ${p.name || 'Not set'}\n` +
+      `- **College:** ${p.college || 'Not set'}\n` +
+      `- **Faculty & Scheme:** ${[p.faculty || 'Not set', p.scheme || 'NEP 2020'].join(' • ')}\n` +
+      `- **Semester / Year:** ${p.semester || 'Not set'}\n\n` +
+      `Want to update your details or head back to the **Main Menu**?`,
+    quickReplies: [
+      { label: '✏️ Edit Profile', value: '__OPEN_PROFILE__' },
+      { label: '📝 My Faculty Syllabus', value: p.faculty || '2' },
+      { label: '🏠 Main Menu', value: 'menu' }
+    ],
     stateUpdate: { awaiting: null }
   };
 }
@@ -145,13 +187,12 @@ function handleTimetableWorkflow(input, state, now) {
   const todayName = getDayName(now, 0);
   const tomorrowName = getDayName(now, 1);
 
-  // Check if user wants tomorrow's schedule explicitly
   if (/\btomorrow\b/.test(lower) && !/tomorrow\s*[:\-–]/i.test(input)) {
     const classes = timetable[tomorrowName];
     if (!hasAnySaved) {
       return {
         text:
-          `I don't have your timetable yet! 📅 Share your classes (for example: \`${tomorrowName}: 9am Python, 11am DBMS\`) or use the **My Timetable** panel so I can guide you.`,
+          `I don't have your timetable saved yet! 📅 Share your classes (like \`${tomorrowName}: 9am Python, 11am DBMS\`) or open the **Timetable Editor**.`,
         quickReplies: [
           { label: '📅 Open Timetable Editor', value: '__OPEN_TIMETABLE__' },
           { label: '🏠 Main Menu', value: 'menu' }
@@ -174,7 +215,6 @@ function handleTimetableWorkflow(input, state, now) {
     };
   }
 
-  // Try parsing new timetable data from message
   const parsed = parseTimetableInput(input, now);
   if (parsed && (state.awaiting === 'timetable' || /[:\-–]/.test(input) || /\b\d{1,2}\s*(am|pm)\b/i.test(input))) {
     const merged = { ...timetable, ...parsed };
@@ -184,7 +224,7 @@ function handleTimetableWorkflow(input, state, now) {
 
     return {
       text:
-        `Awesome, I saved your schedule for **${updatedDays.join(', ')}**! 📅\n` +
+        `Saved your schedule for **${updatedDays.join(', ')}** in your campus database! 📅\n` +
         `Here is your **${previewDay}** plan:\n${bullets.join('\n')}\n\n💡 *Senior tip:* ${tip}\n\nWant to check **tomorrow's schedule** or go back to the **Main Menu**?`,
       quickReplies: [
         { label: `📅 Tomorrow (${tomorrowName})`, value: 'tomorrow schedule' },
@@ -195,7 +235,6 @@ function handleTimetableWorkflow(input, state, now) {
     };
   }
 
-  // Specific day lookup (e.g. "Monday classes")
   const mentionedDay = Object.keys(DAY_ALIASES).find((alias) =>
     new RegExp(`\\b${alias}\\b`, 'i').test(lower)
   );
@@ -230,8 +269,8 @@ function handleTimetableWorkflow(input, state, now) {
 
   return {
     text:
-      `Your daily timetable depends on your batch—share your classes and I'll guide you! 📅\n` +
-      `Reply like this: \`${todayName}: 9am Python, 11am DBMS; ${tomorrowName}: 10am Statistics\` or open the **Timetable Editor**.`,
+      `Your daily timetable depends on your batch—drop your classes and I'll keep them saved for you! 📅\n` +
+      `Reply like: \`${todayName}: 9am Python, 11am DBMS; ${tomorrowName}: 10am Statistics\` or open the **Timetable Editor**.`,
     quickReplies: [
       { label: '📅 Open Timetable Editor', value: '__OPEN_TIMETABLE__' },
       { label: '✨ Load Sample Schedule', value: `${todayName}: 9:00 AM Programming, 11:00 AM DBMS, 2:00 PM Statistics; ${tomorrowName}: 10:00 AM Engineering Maths, 1:00 PM Practical Lab` },
@@ -243,15 +282,15 @@ function handleTimetableWorkflow(input, state, now) {
 
 function handleExamsSyllabusWorkflow(input, state) {
   const lower = input.toLowerCase();
+  const profile = state.profile || {};
 
-  // Check if user wants to save an exam date
   const examMatch = input.match(/^exam\s*[:\-–]\s*(.+?)\s+(?:on|@)\s+(.+)$/i);
   if (examMatch) {
     const newExam = { subject: examMatch[1].trim(), date: examMatch[2].trim() };
     const exams = [...(state.exams || []), newExam];
     return {
       text:
-        `Got it! I added **${newExam.subject}** on **${newExam.date}** to your exam tracker. 📝\n` +
+        `Added **${newExam.subject}** on **${newExam.date}** to your exam tracker! 📝\n` +
         `💡 *Study tip:* ${pickItem(STUDY_TIPS, exams.length)}\n\nNeed **Study Notes** for ${newExam.subject} next, or back to the **Main Menu**?`,
       quickReplies: [
         { label: '📚 Study Notes', value: '3' },
@@ -293,7 +332,6 @@ function handleExamsSyllabusWorkflow(input, state) {
     };
   }
 
-  // Match specific MU faculty stream
   const matchedStream = MU_STREAMS.find((stream) =>
     stream.keywords.some((kw) => new RegExp(`\\b${kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(lower))
   );
@@ -318,15 +356,19 @@ function handleExamsSyllabusWorkflow(input, state) {
     };
   }
 
-  // Default Exams & Syllabus overview
   const savedExamsText =
     state.exams && state.exams.length > 0
       ? `\n**Your Saved Exam Dates:**\n${state.exams.map((e) => `- ${e.subject}: **${e.date}**`).join('\n')}\n`
       : `\n*Tip:* Save an exam date anytime by typing \`Exam: DBMS on 20 Dec\`.\n`;
 
+  const profileLine = profile.faculty
+    ? `- **Your Profile Track:** ${profile.faculty} (${profile.scheme || 'NEP 2020'})\n`
+    : '';
+
   return {
     text:
       `Here's your **MU Exams & Syllabus Hub** (CBCS / Rev-2019 & NEP 2020): 📝\n` +
+      profileLine +
       `- **Official Syllabus PDFs:** [mu.ac.in](https://mu.ac.in) → Academics → Syllabus → *NEP 2020* or *CBCS / Rev-2019 'C' Scheme*.\n` +
       `- **NEP 2020 Highlights:** Flexible 3-yr / 4-yr Honours with Major, Minor, OE, VSC/SEC, IKS & OJT.` +
       savedExamsText +
@@ -403,7 +445,6 @@ function handleCampusEventsWorkflow(input, state) {
     };
   }
 
-  // Allow adding a custom event: "Event: AI Jam | Sat Dec 26 | 10am | Seminar Hall"
   const addMatch = input.match(/^event\s*[:\-–]\s*(.+)$/i);
   if (addMatch) {
     const parts = addMatch[1].split('|').map((p) => p.trim()).filter(Boolean);
@@ -470,7 +511,7 @@ function handleBreakWorkflow(input, state) {
   return {
     text:
       `Time for a quick **10-Second Break**! ☕\n` +
-      `${message}\n\nUse the 10-second reset timer below—inhale for 4s, exhale for 6s. Ready for another boost or back to studying?`,
+      `${message}\n\nHit start on the 10-second reset below—inhale for 4s, exhale for 6s. Ready for another boost or back to studying?`,
     widget: 'break-timer',
     quickReplies: [
       { label: '😄 Another Joke', value: 'tell me a joke' },
@@ -484,7 +525,7 @@ function handleBreakWorkflow(input, state) {
 /**
  * Main BuddyBot response dispatcher.
  * @param {string} rawInput
- * @param {object} state - { awaiting, timetable, exams, events, breakCount }
+ * @param {object} state - { awaiting, profile, timetable, exams, events, breakCount }
  * @param {Date} now
  */
 export function processUserMessage(rawInput, state = {}, now = new Date()) {
@@ -492,15 +533,17 @@ export function processUserMessage(rawInput, state = {}, now = new Date()) {
   const lower = input.toLowerCase();
 
   if (!input) {
-    return getWelcomeResponse();
+    return getWelcomeResponse(state);
   }
 
-  // Welcome protocol
   if (/^(hi+|hello+|hey+|start|menu|main menu|restart|home)\b/i.test(lower)) {
-    return getWelcomeResponse();
+    return getWelcomeResponse(state);
   }
 
-  // Contextual continuation when awaiting a specific workflow response
+  if (/\b(my profile|profile|edit profile|setup profile)\b/i.test(lower)) {
+    return handleProfileWorkflow(state);
+  }
+
   if (state.awaiting === 'timetable' && parseTimetableInput(input, now)) {
     return handleTimetableWorkflow(input, state, now);
   }
@@ -514,7 +557,6 @@ export function processUserMessage(rawInput, state = {}, now = new Date()) {
     }
   }
 
-  // Direct numeric option triggers
   if (lower === '1' || /\b(timetable|schedule|classes|lecture|lectures|today's classes|tomorrow)\b/i.test(lower)) {
     return handleTimetableWorkflow(input, state, now);
   }
@@ -556,7 +598,6 @@ export function processUserMessage(rawInput, state = {}, now = new Date()) {
     return handleBreakWorkflow(input, state);
   }
 
-  // Fallback contextual continuation if awaiting without strict match
   if (state.awaiting === 'timetable') {
     return handleTimetableWorkflow(input, state, now);
   }
@@ -565,10 +606,9 @@ export function processUserMessage(rawInput, state = {}, now = new Date()) {
     return handleStudyNotesWorkflow(input);
   }
 
-  // Helpful fallback
   return {
     text:
-      `I'm here to help! 😊 Try picking one of the 5 quick options below, or ask me about **MU Syllabus (CBCS / NEP 2020)**, **Study Notes**, or your **Timetable**.`,
+      `I'm right here to help! 😊 Try one of the 5 quick options below, or ask me about **MU Syllabus (CBCS / NEP 2020)**, **Study Notes**, your **Profile**, or your **Timetable**.`,
     quickReplies: MAIN_MENU_QUICK_REPLIES,
     stateUpdate: { awaiting: null }
   };
